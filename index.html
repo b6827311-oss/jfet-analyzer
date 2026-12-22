@@ -1,0 +1,281 @@
+﻿<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Lab 06 FET Bias & Q-Point Analyzer - JFET, d-MOSFET, e-MOSFET DC bias analysis with transfer curve and load line graphs.">
+  <title>Lab 06 — FET Bias & Q-Point Analyzer</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="page-bg" aria-hidden="true">
+    <span class="bg-dot dot-a"></span>
+    <span class="bg-dot dot-b"></span>
+  </div>
+
+  <header class="hero">
+    <div class="wrap hero-inner">
+      <p class="eyebrow">ENG29 2121 · COMPUTER PROGRAMMING FOR ELECTRICAL ENGINEERS · LAB 06</p>
+      <div class="hero-grid">
+        <div>
+          <h1>FET Bias &amp; Q-Point Analyzer</h1>
+          <p class="hero-lead">ระบบวิเคราะห์ DC Bias ของ <strong>JFET, d-MOSFET, e-MOSFET</strong> แบบโต้ตอบ เลือกวงจร ปรับพารามิเตอร์ แล้วดูจุดทำงาน <strong>Q-point</strong> บนกราฟ Transfer Characteristic และ DC Load Line ได้ทันที</p>
+          <div class="hero-tags">
+            <span class="tag">EE01–EE09</span>
+            <span class="tag">Transfer + Bias Line</span>
+            <span class="tag">DC Load Line</span>
+            <span class="tag">Region Check</span>
+          </div>
+        </div>
+        <div class="hero-note">
+          <div class="note-label">Engineering scope</div>
+          <p>N-channel DC bias analysis ด้วยแบบจำลอง Shockley / Square-law พร้อมตรวจเงื่อนไข Cutoff และ Operating Region จาก Input ปัจจุบัน</p>
+          <p class="note-small">ต่อยอดจาก Lab 5 (JFET Self-Bias) → Lab 6 ครอบคลุม 3 FET families และ 4 bias methods</p>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main class="wrap main-grid">
+    <section class="panel panel-controls" aria-labelledby="controls-title">
+      <div class="panel-head">
+        <p class="panel-kicker">01 / CIRCUIT SETUP</p>
+        <h2 id="controls-title">เลือกอุปกรณ์ วงจรไบอัส และพารามิเตอร์</h2>
+        <p class="panel-sub">เปลี่ยนค่าแล้วกด <b>คำนวณ Q-point</b> หรือเปิดโหมดอัปเดตอัตโนมัติ ผลลัพธ์และกราฟจะอ้างอิง Input ปัจจุบันเสมอ</p>
+      </div>
+
+      <div class="control-stack">
+        <div class="field-row">
+          <label class="field">
+            <span class="field-label">ชนิด FET (Device)</span>
+            <select id="deviceType" class="input">
+              <option value="jfet">JFET (N-channel)</option>
+              <option value="dmos">d-MOSFET (N-channel, Depletion)</option>
+              <option value="emos">e-MOSFET (N-channel, Enhancement)</option>
+            </select>
+          </label>
+          <label class="field">
+            <span class="field-label">วงจรไบอัส (Bias Method)</span>
+            <select id="biasMethod" class="input"></select>
+          </label>
+        </div>
+
+        <div class="case-row">
+          <label class="field field-grow">
+            <span class="field-label">Preset ตัวอย่าง (EE01–EE09)</span>
+            <select id="presetCase" class="input">
+              <option value="">— เลือก preset เพื่อเติมค่าตัวอย่าง —</option>
+            </select>
+          </label>
+          <button type="button" class="btn btn-ghost" id="loadPresetBtn">โหลด preset</button>
+        </div>
+
+        <div class="divider-label"><span>พารามิเตอร์วงจรและอุปกรณ์</span></div>
+
+        <div class="params-grid" id="paramsGrid">
+          <label class="field param" data-param="VDD">
+            <span class="field-label">V<sub>DD</sub> <small>(V)</small></span>
+            <input id="VDD" class="input" type="number" step="any" value="15">
+            <span class="field-hint">แรงดันเลี้ยง Drain</span>
+          </label>
+          <label class="field param" data-param="VG">
+            <span class="field-label">V<sub>G</sub> / V<sub>GG</sub> <small>(V)</small></span>
+            <input id="VG" class="input" type="number" step="any" value="0">
+            <span class="field-hint">แรงดันไบอัสที่ Gate (Fixed Bias)</span>
+          </label>
+          <label class="field param" data-param="RD">
+            <span class="field-label">R<sub>D</sub> <small>(kΩ)</small></span>
+            <input id="RD" class="input" type="number" step="any" min="0" value="2">
+            <span class="field-hint">ตัวต้านทาน Drain</span>
+          </label>
+          <label class="field param" data-param="RS">
+            <span class="field-label">R<sub>S</sub> <small>(kΩ)</small></span>
+            <input id="RS" class="input" type="number" step="any" min="0" value="1">
+            <span class="field-hint">ตัวต้านทาน Source</span>
+          </label>
+          <label class="field param" data-param="RG">
+            <span class="field-label">R<sub>G</sub> <small>(MΩ)</small></span>
+            <input id="RG" class="input" type="number" step="any" min="0" value="1">
+            <span class="field-hint">Gate resistor (DC: I<sub>G</sub>≈0)</span>
+          </label>
+          <label class="field param" data-param="R1">
+            <span class="field-label">R<sub>1</sub> <small>(kΩ)</small></span>
+            <input id="R1" class="input" type="number" step="any" min="0" value="400">
+            <span class="field-hint">Voltage divider (บน)</span>
+          </label>
+          <label class="field param" data-param="R2">
+            <span class="field-label">R<sub>2</sub> <small>(kΩ)</small></span>
+            <input id="R2" class="input" type="number" step="any" min="0" value="100">
+            <span class="field-hint">Voltage divider (ล่าง)</span>
+          </label>
+          <label class="field param" data-param="IDSS">
+            <span class="field-label">I<sub>DSS</sub> <small>(mA)</small></span>
+            <input id="IDSS" class="input" type="number" step="any" min="0" value="8">
+            <span class="field-hint">Drain current ที่ V<sub>GS</sub>=0</span>
+          </label>
+          <label class="field param" data-param="VP">
+            <span class="field-label">V<sub>P</sub> = V<sub>GS(off)</sub> <small>(V)</small></span>
+            <input id="VP" class="input" type="number" step="any" value="-4">
+            <span class="field-hint">Pinch-off (N-channel: ค่าลบ)</span>
+          </label>
+          <label class="field param" data-param="VT">
+            <span class="field-label">V<sub>T</sub> <small>(V)</small></span>
+            <input id="VT" class="input" type="number" step="any" value="2">
+            <span class="field-hint">Threshold voltage</span>
+          </label>
+          <label class="field param" data-param="K">
+            <span class="field-label">K <small>(mA/V²)</small></span>
+            <input id="K" class="input" type="number" step="any" min="0" value="0.5">
+            <span class="field-hint">คอนดักแตนซ์พารามิเตอร์</span>
+          </label>
+        </div>
+
+        <div class="action-row">
+          <button type="button" class="btn btn-primary" id="calcBtn">คำนวณ Q-point</button>
+          <label class="toggle">
+            <input type="checkbox" id="autoUpdate" checked>
+            <span>อัปเดตอัตโนมัติเมื่อเปลี่ยนค่า</span>
+          </label>
+          <button type="button" class="btn btn-ghost" id="resetBtn">รีเซ็ตเป็น preset</button>
+        </div>
+        <p class="micro-note">หน่วยที่ใช้ในระบบ: V, kΩ, mA, MΩ (R<sub>G</sub>) และ K ใน mA/V² (ดังนั้น mA × kΩ = V)</p>
+      </div>
+    </section>
+
+    <section class="panel panel-schematic" aria-labelledby="schematic-title">
+      <div class="panel-head compact">
+        <p class="panel-kicker">02 / CIRCUIT VIEW</p>
+        <h2 id="schematic-title">วงจรและความสัมพันธ์ที่ใช้คำนวณ</h2>
+      </div>
+      <div class="schematic-wrap">
+        <svg id="schematicSvg" viewBox="0 0 520 360" role="img" aria-label="Circuit schematic diagram" xmlns="http://www.w3.org/2000/svg"></svg>
+      </div>
+      <div class="equation-box">
+        <div class="eq-label">สมการที่ใช้ (ตามกรณีที่เลือก)</div>
+        <div id="equationText" class="eq-text"></div>
+      </div>
+    </section>
+
+    <section class="panel panel-results" aria-labelledby="results-title">
+      <div class="panel-head">
+        <p class="panel-kicker">03 / Q-POINT RESULTS</p>
+        <h2 id="results-title">ผลลัพธ์จุดทำงาน DC</h2>
+        <p class="panel-sub">ค่าทั้งหมดคำนวณจาก Input ปัจจุบันและสมการของวงจร/อุปกรณ์ที่เลือก</p>
+      </div>
+
+      <div id="statusBanner" class="status-banner" role="status" aria-live="polite"></div>
+
+      <div class="results-grid">
+        <div class="metric metric-main">
+          <span class="metric-name">I<sub>DQ</sub></span>
+          <span class="metric-value" id="out_IDQ">—</span>
+          <span class="metric-unit">mA</span>
+        </div>
+        <div class="metric metric-main">
+          <span class="metric-name">V<sub>GSQ</sub></span>
+          <span class="metric-value" id="out_VGSQ">—</span>
+          <span class="metric-unit">V</span>
+        </div>
+        <div class="metric metric-main">
+          <span class="metric-name">V<sub>DSQ</sub></span>
+          <span class="metric-value" id="out_VDSQ">—</span>
+          <span class="metric-unit">V</span>
+        </div>
+        <div class="metric">
+          <span class="metric-name">V<sub>G</sub></span>
+          <span class="metric-value" id="out_VG">—</span>
+          <span class="metric-unit">V</span>
+        </div>
+        <div class="metric">
+          <span class="metric-name">V<sub>S</sub></span>
+          <span class="metric-value" id="out_VS">—</span>
+          <span class="metric-unit">V</span>
+        </div>
+        <div class="metric">
+          <span class="metric-name">V<sub>D</sub></span>
+          <span class="metric-value" id="out_VD">—</span>
+          <span class="metric-unit">V</span>
+        </div>
+      </div>
+
+      <div class="detail-grid">
+        <div class="detail-card">
+          <h3>สรุปการคำนวณ</h3>
+          <table class="detail-table">
+            <tbody id="summaryTable"></tbody>
+          </table>
+        </div>
+        <div class="detail-card">
+          <h3>การตรวจเงื่อนไข (Model / Region Check)</h3>
+          <div id="checksList" class="checks-list"></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="panel panel-graphs" aria-labelledby="graphs-title">
+      <div class="panel-head">
+        <p class="panel-kicker">04 / ENGINEERING GRAPHS</p>
+        <h2 id="graphs-title">กราฟจุดตัด Q-point และ DC Load Line</h2>
+        <p class="panel-sub">กราฟซ้าย: Transfer Characteristic ตัดกับ Bias Relation บนแกน V<sub>GS</sub>–I<sub>D</sub> (ได้ Q). กราฟขวา: DC Drain Load Line บนแกน V<sub>DS</sub>–I<sub>D</sub> พร้อมจุด Q จากวงจรเดียวกัน</p>
+      </div>
+      <div class="graphs-grid">
+        <figure class="graph-card">
+          <div class="graph-title">A · Transfer Characteristic × Bias Line</div>
+          <canvas id="transferCanvas" width="760" height="520" aria-label="Transfer curve and bias line graph" role="img"></canvas>
+          <figcaption id="transferCaption" class="graph-caption"></figcaption>
+        </figure>
+        <figure class="graph-card">
+          <div class="graph-title">B · DC Drain Load Line + Q-point</div>
+          <canvas id="loadlineCanvas" width="760" height="520" aria-label="DC drain load line graph" role="img"></canvas>
+          <figcaption id="loadlineCaption" class="graph-caption"></figcaption>
+        </figure>
+      </div>
+      <p class="graph-note"><strong>หมายเหตุ:</strong> จุด Q ถูกคำนวณจากสมการอุปกรณ์ร่วมกับสมการไบอัสของ Input ชุดเดียวกัน กราฟ Load Line ใช้ตรวจความสัมพันธ์ V<sub>DS</sub>–I<sub>D</sub> ของวงจร ไม่ใช่การวาด Shockley บนแกน V<sub>DS</sub></p>
+    </section>
+
+    <section class="panel panel-about" aria-labelledby="about-title">
+      <div class="panel-head compact">
+        <p class="panel-kicker">05 / NOTES</p>
+        <h2 id="about-title">ขอบเขตแบบจำลองและวิธีใช้งาน</h2>
+      </div>
+      <div class="about-grid">
+        <div class="about-card">
+          <h3>แบบจำลองที่ใช้</h3>
+          <ul>
+            <li><b>JFET / d-MOSFET:</b> Shockley equation <span class="mono">I<sub>D</sub> = I<sub>DSS</sub>(1 − V<sub>GS</sub>/V<sub>P</sub>)²</span></li>
+            <li><b>e-MOSFET:</b> Square-law <span class="mono">I<sub>D</sub> = K(V<sub>GS</sub> − V<sub>T</sub>)²</span> เมื่อ V<sub>GS</sub> &gt; V<sub>T</sub></li>
+            <li>DC analysis, N-channel, I<sub>G</sub> ≈ 0, ตัวต้านทานเป็นค่าอุดมคติ</li>
+            <li>หน่วย: V, kΩ, mA, K ใน mA/V² (mA·kΩ = V)</li>
+          </ul>
+        </div>
+        <div class="about-card">
+          <h3>การตีความสถานะ</h3>
+          <ul>
+            <li><b>Valid (Saturation model):</b> มีรากทางฟิสิกส์และผ่านเงื่อนไข region ที่ตรวจ</li>
+            <li><b>Cutoff:</b> V<sub>GS</sub> ไม่เพียงพอให้เกิดกระแสตามโมเดล (I<sub>D</sub>≈0)</li>
+            <li><b>Warning / Not applicable:</b> ค่าที่ได้ไม่ผ่านเงื่อนไข saturation หรืออยู่นอกช่วงโมเดล</li>
+            <li>เมื่อ invalid ระบบจะไม่ยืนยันว่าเป็น Q-point ใช้งานได้จริง</li>
+          </ul>
+        </div>
+        <div class="about-card">
+          <h3>วิธีรัน</h3>
+          <ul>
+            <li>เปิดไฟล์ <span class="mono">index.html</span> ในเว็บเบราว์เซอร์ได้โดยตรง</li>
+            <li>หรือใช้ local server เช่น <span class="mono">python -m http.server</span> แล้วเปิด <span class="mono">http://localhost:8000</span></li>
+            <li>เลือก preset EE01–EE09 เพื่อทดสอบกรณีอ้างอิงตามใบงาน Lab 06</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer wrap">
+    <p>ENG29 2121 Lab 06 · FET Bias &amp; Q-Point Analyzer · ต่อยอดจาก Lab 5 JFET Analyzer · Student-designed Web UI</p>
+  </footer>
+
+  <script src="app.js"></script>
+</body>
+</html>
